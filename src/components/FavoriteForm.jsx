@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 const MOODS = ['chill', 'hype', 'sad', 'focus', 'party'];
 
-export default function FavoriteForm({ tracks, onAdd, readOnly }) {
+export default function FavoriteForm({ tracks, onAdd, readOnly, isAdding }) {
   const [trackId, setTrackId] = useState('');
   const [rating, setRating] = useState(5);
   const [note, setNote] = useState('');
@@ -22,10 +22,11 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
     );
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selected) return;
-    onAdd({
+    if (!selected || isAdding) return;
+    
+    await onAdd({
       trackId: selected.id,
       trackName: selected.name,
       artistName: selected.artists?.map((a) => a.name).join(', ') || '—',
@@ -34,6 +35,7 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
       note: note.trim(),
       mood,
     });
+    
     setTrackId('');
     setRating(5);
     setNote('');
@@ -53,6 +55,7 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
           value={trackId}
           onChange={(e) => setTrackId(e.target.value)}
           required
+          disabled={isAdding}
         >
           <option value="">— Select a track —</option>
           {tracks.map((t) => (
@@ -73,6 +76,7 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
               className={`star ${rating >= n ? 'on' : ''}`}
               onClick={() => setRating(n)}
               aria-label={`${n} stars`}
+              disabled={isAdding}
             >
               ★
             </button>
@@ -89,6 +93,7 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
               type="button"
               className={`pill ${mood === m ? 'active' : ''}`}
               onClick={() => setMood(m)}
+              disabled={isAdding}
             >
               {m}
             </button>
@@ -105,11 +110,12 @@ export default function FavoriteForm({ tracks, onAdd, readOnly }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Why does this track matter to you?"
+          disabled={isAdding}
         />
       </label>
 
-      <button className="btn btn-primary" type="submit" disabled={!trackId}>
-        {submitted ? '✓ Saved' : 'Save favorite'}
+      <button className="btn btn-primary" type="submit" disabled={!trackId || isAdding}>
+        {isAdding ? 'Saving...' : submitted ? '✓ Saved' : 'Save favorite'}
       </button>
     </form>
   );

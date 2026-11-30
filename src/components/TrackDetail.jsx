@@ -37,7 +37,9 @@ export default function TrackDetail({ track, onClose }) {
               </p>
               <p className="detail-album">{track.album?.name}</p>
               <div className="detail-tags">
-                <span className="tag">Popularity {track.popularity}</span>
+                {track.popularity > 0 && (
+                  <span className="tag">Popularity {track.popularity}</span>
+                )}
                 {track.duration_ms > 0 && (
                   <span className="tag">
                     {Math.floor(track.duration_ms / 60000)}:
