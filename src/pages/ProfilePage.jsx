@@ -32,6 +32,7 @@ export default function ProfilePage() {
             gap: 12,
             alignItems: 'flex-start',
             justifyContent: 'space-between',
+            marginBottom: '20px',
           }}
         >
           <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{error}</span>

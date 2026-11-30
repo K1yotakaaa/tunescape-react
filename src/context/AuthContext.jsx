@@ -7,13 +7,8 @@ import {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  subscribeToAuth,
-  signUp,
-  signIn,
-  signInWithGoogle,
-  logOut,
-} from '../services/authService'
+import { useDispatch, useSelector } from 'react-redux'
+import { loginUser, signupUser, loginWithGoogle, logoutUser, clearError as clearReduxError, setAuthError } from '../store/slices/authSlice'
 import {
   fetchSpotifyTokens,
   saveSpotifyTokens,
@@ -35,13 +30,12 @@ import { getAuthErrorMessage } from '../utils/authErrors'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+  const dispatch = useDispatch()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const callbackHandled = useRef(false)
 
-  const [user, setUser] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
-  const [authError, setAuthError] = useState(null)
+  const { user, loading: authLoading, error: authError } = useSelector((state) => state.auth)
 
   const [tokens, setTokens] = useState(null)
   const [tokensLoading, setTokensLoading] = useState(true)
@@ -56,20 +50,15 @@ export function AuthProvider({ children }) {
   const demoMode = !authLoading && !user
 
   useEffect(() => {
+    uidRef.current = user?.uid ?? null
+  }, [user])
+
+  useEffect(() => {
     removeKey(STORAGE_KEYS.tokens)
     removeKey(STORAGE_KEYS.demoMode)
   }, [])
 
-  useEffect(() => {
-    const unsub = subscribeToAuth((fbUser) => {
-      uidRef.current = fbUser?.uid ?? null
-      setUser(fbUser)
-      setAuthLoading(false)
-    })
-    return unsub
-  }, [])
-
-  const clearError = useCallback(() => setAuthError(null), [])
+  const clearError = useCallback(() => dispatch(clearReduxError()), [dispatch])
 
   const applyTokens = useCallback((next) => {
     tokensRef.current = next
@@ -136,7 +125,7 @@ export function AuthProvider({ children }) {
         if (e.message === 'spotify_already_linked') {
           await releaseSpotifyConnection(uid, null).catch(console.error)
           applyTokens(null)
-          setAuthError(getAuthErrorMessage(e))
+          console.error(getAuthErrorMessage(e))
         } else {
           console.error(e)
         }
@@ -235,7 +224,7 @@ export function AuthProvider({ children }) {
     const oauthError = params.get('error')
 
     if (oauthError) {
-      setAuthError(getAuthErrorMessage(oauthError))
+      console.error(getAuthErrorMessage(oauthError))
       navigate(fallback, { replace: true })
       return
     }
@@ -244,7 +233,7 @@ export function AuthProvider({ children }) {
       return
     }
     if (!user) {
-      setAuthError('Please sign in before connecting Spotify.')
+      console.error('Please sign in before connecting Spotify.')
       navigate('/login', { replace: true })
       return
     }
@@ -262,51 +251,53 @@ export function AuthProvider({ children }) {
         freshRef.current = true
         applyTokens(next)
         setSpotifyExpired(false)
-        setAuthError(null)
       } catch (e) {
-        setAuthError(getAuthErrorMessage(e))
+        const errorMessage = e.message === 'spotify_already_linked' 
+          ? 'This Spotify account is already linked to another Tunescape user.' 
+          : getAuthErrorMessage(e)
+        
+        dispatch(setAuthError(errorMessage))
       }
       navigate('/profile', { replace: true })
     })()
   }, [pathname, search, authLoading, user, navigate, applyTokens])
 
-  const wrap =
-    (fn) =>
-    async (...args) => {
-      setAuthError(null)
-      try {
-        await fn(...args)
-      } catch (e) {
-        setAuthError(getAuthErrorMessage(e))
-        throw e
-      }
-    }
+  const handleSignUp = async (email, password, name) => {
+    clearError()
+    await dispatch(signupUser({ email, password, displayName: name })).unwrap()
+  }
 
-  const handleSignUp = wrap(signUp)
-  const handleSignIn = wrap(signIn)
-  const handleGoogle = wrap(signInWithGoogle)
+  const handleSignIn = async (email, password) => {
+    clearError()
+    await dispatch(loginUser({ email, password })).unwrap()
+  }
+
+  const handleGoogle = async () => {
+    clearError()
+    await dispatch(loginWithGoogle()).unwrap()
+  }
 
   const handleLogout = async () => {
-    await logOut()
-    setAuthError(null)
+    await dispatch(logoutUser())
+    clearError()
     navigate('/', { replace: true })
   }
 
   const connectSpotify = async () => {
-    setAuthError(null)
+    clearError()
     window.location.href = await buildLoginUrl()
   }
 
   const disconnectSpotify = async () => {
     const id = uidRef.current
     if (!id) return
-    setAuthError(null)
+    clearError()
     try {
       await releaseSpotifyConnection(id, tokensRef.current?.spotifyId ?? null)
       applyTokens(null)
       setSpotifyExpired(false)
     } catch (e) {
-      setAuthError(getAuthErrorMessage(e))
+      console.error(getAuthErrorMessage(e))
     }
   }
 
