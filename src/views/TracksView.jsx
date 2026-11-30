@@ -1,5 +1,14 @@
-import { useMemo, useState } from 'react';
-import { useTopTracks } from '../hooks/useTopTracks';
+import { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { fetchTracks } from '../store/slices/tracksSlice';
+import { useDebounce } from '../hooks/useDebounce';
+import { 
+  selectAllTracks, 
+  selectFilteredAndSortedTracks, 
+  selectPaginatedTracks 
+} from '../store/selectors';
 import FilterBar from '../components/FilterBar';
 import TrackList from '../components/TrackList';
 import Pagination from '../components/Pagination';
@@ -7,84 +16,99 @@ import TrackDetail from '../components/TrackDetail';
 import { LoadingState, ErrorState, EmptyState } from '../components/States';
 
 export default function TracksView() {
-  const { tracks, loading, error } = useTopTracks();
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('popularity');
-  const [rangeFilter, setRangeFilter] = useState('all');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user, demoMode, getValidToken, spotifyConnected, loading: authLoading, tokensLoading } = useAuth();
+
+  const search = searchParams.get('search') || '';
+  const sortBy = searchParams.get('sortBy') || 'popularity';
+  const rangeFilter = searchParams.get('range') || 'all';
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const pageSize = parseInt(searchParams.get('pageSize') || '10', 10);
+
+  const [searchInput, setSearchInput] = useState(search);
+  const debouncedSearch = useDebounce(searchInput, 500);
+
   const [selectedTrack, setSelectedTrack] = useState(null);
 
-  const filtered = useMemo(() => {
-    let list = tracks;
-
-    if (rangeFilter !== 'all') {
-      list = list.filter((t) => t.ranges?.includes(rangeFilter));
+  useEffect(() => {
+    if (debouncedSearch !== search) {
+      setSearchParams((prev) => {
+        prev.set('search', debouncedSearch);
+        prev.set('page', '1');
+        return prev;
+      });
     }
+  }, [debouncedSearch, search, setSearchParams]);
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (t) =>
-          t.name.toLowerCase().includes(q) ||
-          t.artists?.some((a) => a.name.toLowerCase().includes(q))
-      );
-    }
+  // Basic selector
+  const allTracks = useSelector(selectAllTracks);
+  
+  // Memoized selectors
+  const filteredTracks = useSelector((state) => 
+    selectFilteredAndSortedTracks(state, search, sortBy, rangeFilter)
+  );
+  
+  const pagedTracks = useSelector((state) => 
+    selectPaginatedTracks(state, search, sortBy, rangeFilter, page, pageSize)
+  );
 
-    const sorted = [...list];
-    switch (sortBy) {
-      case 'name':
-        sorted.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'artist':
-        sorted.sort((a, b) =>
-          (a.artists?.[0]?.name || '').localeCompare(b.artists?.[0]?.name || '')
-        );
-        break;
-      case 'duration':
-        sorted.sort((a, b) => b.duration_ms - a.duration_ms);
-        break;
-      case 'popularity':
-      default:
-        sorted.sort((a, b) => b.popularity - a.popularity);
-    }
-    return sorted;
-  }, [tracks, search, sortBy, rangeFilter]);
+  const status = useSelector((state) => state.tracks.status);
+  const error = useSelector((state) => state.tracks.error);
 
-  const paged = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filtered.slice(start, start + pageSize);
-  }, [filtered, page, pageSize]);
+  const scope = demoMode ? 'demo' : spotifyConnected ? `spotify:${user.uid}` : 'sample';
+
+  // Fetch from redux thunk
+  useEffect(() => {
+    if (authLoading || tokensLoading) return;
+
+    const loadTracks = async () => {
+      const token = await getValidToken();
+      dispatch(fetchTracks({ token, demoMode, scope }));
+    };
+    loadTracks();
+  }, [dispatch, scope, authLoading, tokensLoading, getValidToken, demoMode]);
+
+  const handleRetry = async () => {
+    const token = await getValidToken();
+    dispatch(fetchTracks({ token, demoMode, scope, forceRefresh: true }));
+  };
+
+  const updateParam = (key, value) => {
+    setSearchParams((prev) => {
+      prev.set(key, value);
+      if (key !== 'page') prev.set('page', '1');
+      return prev;
+    });
+  };
+
+  const loading = authLoading || tokensLoading || status === 'loading';
 
   if (loading) return <LoadingState label="Fetching your top tracks…" />;
-  if (error) return <ErrorState message={error} />;
+  
+  if (status === 'failed') {
+    return <ErrorState message={error} onRetry={handleRetry} />;
+  }
 
   return (
     <div className="view">
       <header className="view-header">
         <h1 className="view-title">Top Tracks</h1>
         <p className="view-sub">
-          Aggregated from short, medium, and long term — {tracks.length} unique
-          tracks.
+          Aggregated from short, medium, and long term — {allTracks.length} unique tracks.
         </p>
       </header>
 
       <FilterBar
-        search={search}
-        setSearch={(v) => {
-          setSearch(v);
-          setPage(1);
-        }}
+        search={searchInput}
+        setSearch={setSearchInput}
         sortBy={sortBy}
-        setSortBy={setSortBy}
+        setSortBy={(v) => updateParam('sortBy', v)}
         rangeFilter={rangeFilter}
-        setRangeFilter={(v) => {
-          setRangeFilter(v);
-          setPage(1);
-        }}
+        setRangeFilter={(v) => updateParam('range', v)}
       />
 
-      {filtered.length === 0 ? (
+      {filteredTracks.length === 0 ? (
         <EmptyState
           message="No tracks match your filters."
           hint="Try clearing the search or changing the range."
@@ -92,7 +116,7 @@ export default function TracksView() {
       ) : (
         <>
           <TrackList
-            tracks={paged}
+            tracks={pagedTracks}
             startIndex={(page - 1) * pageSize}
             selectedId={selectedTrack?.id}
             onSelect={setSelectedTrack}
@@ -100,18 +124,15 @@ export default function TracksView() {
           <Pagination
             page={page}
             pageSize={pageSize}
-            total={filtered.length}
-            setPage={setPage}
-            setPageSize={setPageSize}
+            total={filteredTracks.length}
+            setPage={(p) => updateParam('page', p)}
+            setPageSize={(s) => updateParam('pageSize', s)}
           />
         </>
       )}
 
       {selectedTrack && (
-        <TrackDetail
-          track={selectedTrack}
-          onClose={() => setSelectedTrack(null)}
-        />
+        <TrackDetail track={selectedTrack} onClose={() => setSelectedTrack(null)} />
       )}
     </div>
   );

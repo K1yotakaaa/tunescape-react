@@ -1,23 +1,20 @@
-import { useState } from 'react';
-import { useTopTracks } from '../hooks/useTopTracks';
-import { useAuth } from '../context/AuthContext';
-import { downloadReport } from '../lib/pdf';
-import { loadFavorites } from '../lib/storage';
-import { LoadingState } from '../components/States';
+import { useState } from 'react'
+import { useTopTracks } from '../hooks/useTopTracks'
+import { useFavorites } from '../hooks/useFavorites'
+import { useAuth } from '../context/AuthContext'
+import { downloadReport } from '../lib/pdf'
+import { LoadingState } from '../components/States'
 
 export default function ReportView() {
-  const { user } = useAuth();
-  const { tracks, loading } = useTopTracks();
-  const [generating, setGenerating] = useState(false);
+  const { user } = useAuth()
+  const { tracks, loading } = useTopTracks()
+  const { favorites } = useFavorites()
+  const [generating, setGenerating] = useState(false)
 
   const handleDownload = async () => {
-    if (!tracks.length) return;
-    setGenerating(true);
+    if (!tracks.length) return
+    setGenerating(true)
     try {
-      const favorites = loadFavorites();
-      const average = (key) => {
-        return 0.6;
-      };
       await downloadReport({
         user,
         tracks,
@@ -30,13 +27,13 @@ export default function ReportView() {
           speechiness: 0.12,
           instrumentalness: 0.08,
         },
-      });
+      })
     } finally {
-      setGenerating(false);
+      setGenerating(false)
     }
-  };
+  }
 
-  if (loading) return <LoadingState label="Preparing report…" />;
+  if (loading) return <LoadingState label="Preparing report…" />
 
   return (
     <div className="view">
@@ -51,7 +48,7 @@ export default function ReportView() {
         <div className="report-icon">⤓</div>
         <h2>Tunescape Wrapped</h2>
         <p>
-          {tracks.length} tracks · {loadFavorites().length} favorites ·{' '}
+          {tracks.length} tracks · {favorites.length} favorites ·{' '}
           {new Date().toLocaleDateString()}
         </p>
         <button
@@ -63,5 +60,5 @@ export default function ReportView() {
         </button>
       </div>
     </div>
-  );
+  )
 }

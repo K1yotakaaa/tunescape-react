@@ -1,85 +1,67 @@
-import { useMemo, useState } from 'react';
-import { useTopTracks } from '../hooks/useTopTracks';
+import { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { useAuth } from '../context/AuthContext';
+import { getFavorites, createFavorite, deleteFavorite } from '../store/slices/favoritesSlice';
+import { selectAllTracks, selectFilteredAndSortedFavorites } from '../store/selectors';
 import FavoriteForm from '../components/FavoriteForm';
 import FavoriteList from '../components/FavoriteList';
 import TrackDetail from '../components/TrackDetail';
-import { loadFavorites, saveFavorites, makeId } from '../lib/storage';
-import { LoadingState } from '../components/States';
+import { LoadingState, ErrorState } from '../components/States';
 
 export default function FavoritesView() {
-  const { demoMode } = useAuth();
-  const { tracks, loading } = useTopTracks();
-  
-  const [favorites, setFavorites] = useState(() => loadFavorites(demoMode));
+  const dispatch = useDispatch();
+  const { user, demoMode } = useAuth();
   
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [selectedFav, setSelectedFav] = useState(null);
 
-  const addFavorite = (data) => {
-    if (demoMode) return;
-    const newFav = {
-      id: makeId(),
-      addedAt: new Date().toISOString(),
-      ...data,
-    };
-    const next = [newFav, ...favorites];
-    setFavorites(next);
-    saveFavorites(next, demoMode);
+  // Redux State
+  const tracks = useSelector(selectAllTracks);
+  const favorites = useSelector((state) => 
+    selectFilteredAndSortedFavorites(state, search, sortBy)
+  );
+  const status = useSelector((state) => state.favorites.status);
+  const mutationStatus = useSelector((state) => state.favorites.mutationStatus);
+  const error = useSelector((state) => state.favorites.error);
+
+  // Fetch favorites on mount or user change
+  useEffect(() => {
+    if (user?.uid && !demoMode) {
+      dispatch(getFavorites(user.uid));
+    }
+  }, [dispatch, user?.uid, demoMode]);
+
+  const handleAdd = async (data) => {
+    if (demoMode || !user?.uid) return;
+    await dispatch(createFavorite({ uid: user.uid, data })).unwrap();
   };
 
-  const removeFavorite = (id) => {
-    if (demoMode) return;
-    const next = favorites.filter((f) => f.id !== id);
-    setFavorites(next);
-    saveFavorites(next, demoMode);
+  const handleRemove = async (id) => {
+    if (demoMode || !user?.uid) return;
+    await dispatch(deleteFavorite({ uid: user.uid, favId: id })).unwrap();
   };
 
-  const filteredAndSorted = useMemo(() => {
-    let list = favorites;
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (f) =>
-          f.trackName.toLowerCase().includes(q) ||
-          f.artistName.toLowerCase().includes(q) ||
-          f.mood.toLowerCase().includes(q)
-      );
-    }
-
-    const sorted = [...list];
-    switch (sortBy) {
-      case 'rating':
-        sorted.sort((a, b) => b.rating - a.rating);
-        break;
-      case 'name':
-        sorted.sort((a, b) => a.trackName.localeCompare(b.trackName));
-        break;
-      case 'newest':
-      default:
-        sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
-    }
-    return sorted;
-  }, [favorites, search, sortBy]);
-
-  if (loading) return <LoadingState label="Loading tracks…" />;
+  if (status === 'loading') return <LoadingState label="Loading favorites…" />;
+  if (status === 'failed') return <ErrorState message={error} />;
 
   return (
     <div className="view">
       <header className="view-header">
         <h1 className="view-title">Favorites</h1>
-        <p className="view-sub">
-          Rate and remember the tracks that hit different.
-        </p>
+        <p className="view-sub">Rate and remember the tracks that hit different.</p>
       </header>
 
       <div className="favorites-layout">
-        <FavoriteForm tracks={tracks} onAdd={addFavorite} readOnly={demoMode} />
-        
+        <FavoriteForm 
+          tracks={tracks} 
+          onAdd={handleAdd} 
+          readOnly={demoMode} 
+          isAdding={mutationStatus === 'loading'}
+        />
+
         <div>
-          <div className="filter-bar" style={{ marginBottom: '16px', gridTemplateColumns: '2fr 1fr' }}>
+          <div className="filter-bar filter-bar-two">
             <input
               className="input search-input"
               placeholder="Search favorites by track, artist, or mood…"
@@ -97,10 +79,10 @@ export default function FavoritesView() {
             </select>
           </div>
 
-          <FavoriteList 
-            favorites={filteredAndSorted} 
-            onRemove={removeFavorite} 
-            readOnly={demoMode} 
+          <FavoriteList
+            favorites={favorites}
+            onRemove={handleRemove}
+            readOnly={demoMode}
             onSelect={setSelectedFav}
           />
         </div>
