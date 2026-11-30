@@ -23,3 +23,5 @@ export const STORAGE_KEYS = {
 	demoMode: 'tunescape_demo_mode',
 	favorites: 'tunescape_favorites',
 }
+
+export const SPOTIFY_INACTIVITY_LIMIT_MS = 30 * 24 * 60 * 60 * 1000
