@@ -19,6 +19,7 @@ const TracksPage = lazy(() => import('./pages/TracksPage'))
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'))
 const ReportPage = lazy(() => import('./pages/ReportPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const PlaylistBuilderPage = lazy(() => import('./pages/PlaylistBuilderPage'))
 
 function PageLoader({ label = 'Loading…' }) {
   return (
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="about" element={<AboutPage />} />
               <Route path="tracks" element={<TracksPage />} />
               <Route path="favorites" element={<FavoritesPage />} />
+              <Route path="builder" element={<PlaylistBuilderPage />} />
               <Route path="offline" element={<OfflinePage />} />
               <Route element={<DemoRestrictedRoute />}>
                 <Route path="profile" element={<ProfilePage />} />

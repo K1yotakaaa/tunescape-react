@@ -1,4 +1,7 @@
 import { useAuth } from '../context/AuthContext'
+import { useUserPlaylists } from '../hooks/useUserPlaylists'
+import PlaylistCard from '../components/PlaylistCard'
+import { LoadingState } from '../components/States'
 
 export default function ProfilePage() {
   const {
@@ -12,6 +15,8 @@ export default function ProfilePage() {
     error,
     clearError,
   } = useAuth()
+
+  const { playlists, loading: playlistsLoading } = useUserPlaylists()
 
   return (
     <section className="view">
@@ -92,6 +97,26 @@ export default function ProfilePage() {
         <button className="btn btn-ghost" onClick={logout}>
           Logout
         </button>
+      </div>
+
+      <div style={{ marginTop: '48px' }}>
+        <h2 className="ab-section-title">My Created Playlists</h2>
+        
+        {playlistsLoading ? (
+          <LoadingState label="Loading your playlists…" />
+        ) : playlists.length === 0 ? (
+          <div className="state state-empty">
+            <div className="state-icon">🎧</div>
+            <p className="state-label">No playlists created yet.</p>
+            <p className="state-hint">Head over to the Builder to create your first mix!</p>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: '16px' }}>
+            {playlists.map(playlist => (
+              <PlaylistCard key={playlist.id} playlist={playlist} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

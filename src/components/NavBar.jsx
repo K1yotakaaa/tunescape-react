@@ -43,6 +43,7 @@ const NAV = [
   { to: '/about', label: 'About', icon: <AboutIcon /> },
   { to: '/tracks', label: 'Top Tracks', icon: '♫' },
   { to: '/favorites', label: 'Favorites', icon: '★' },
+  { to: '/builder', label: 'Builder', icon: '🎧' },
   { to: '/report', label: 'Report', icon: '⤓' },
 ]
 

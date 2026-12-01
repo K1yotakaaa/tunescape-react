@@ -1,4 +1,4 @@
-export default function TrackRow({ track, rank, onClick, isSelected }) {
+export default function TrackRow({ track, rank, onClick, isSelected, isSelectable }) {
   const cover = track.album?.images?.[0]?.url;
   const artist = track.artists?.map((a) => a.name).join(', ');
 
@@ -8,7 +8,9 @@ export default function TrackRow({ track, rank, onClick, isSelected }) {
       onClick={onClick}
       type="button"
     >
-      <span className="track-rank">{rank}</span>
+      <span className="track-rank">
+        {isSelectable ? (isSelected ? '✓' : '+') : rank}
+      </span>
       <div className="track-cover">
         {cover ? <img src={cover} alt="" /> : <div className="cover-ph">♫</div>}
       </div>
