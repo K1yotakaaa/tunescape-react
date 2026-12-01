@@ -20,6 +20,8 @@ const FavoritesPage = lazy(() => import('./pages/FavoritesPage'))
 const ReportPage = lazy(() => import('./pages/ReportPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PlaylistBuilderPage = lazy(() => import('./pages/PlaylistBuilderPage'))
+const FriendsPage = lazy(() => import('./pages/FriendsPage'))
+const InviteHandlerPage = lazy(() => import('./pages/InviteHandlerPage'))
 
 function PageLoader({ label = 'Loading…' }) {
   return (
@@ -54,6 +56,8 @@ export default function App() {
               path="callback"
               element={<PageLoader label="Connecting to Spotify…" />}
             />
+            
+            <Route path="invite/:code" element={<InviteHandlerPage />} />
 
             <Route element={<RootLayout />}>
               <Route index element={<HomePage />} />
@@ -65,6 +69,7 @@ export default function App() {
               <Route element={<DemoRestrictedRoute />}>
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="report" element={<ReportPage />} />
+                <Route path="friends" element={<FriendsPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>
