@@ -6,12 +6,31 @@ import {
 	logOut,
 } from '../../services/authService'
 import { getAuthErrorMessage } from '../../utils/authErrors'
+import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore'
+import { db } from '../../lib/firebase'
+
+const syncUserToFirestore = async (user, fallbackName = 'Music Lover') => {
+	if (!user) return
+	const userRef = doc(db, 'users', user.uid)
+	const userSnap = await getDoc(userRef)
+
+	if (!userSnap.exists()) {
+		await setDoc(userRef, {
+			uid: user.uid,
+			email: user.email,
+			displayName: user.displayName || fallbackName,
+			photoURL: user.photoURL || null,
+			createdAt: serverTimestamp(),
+		})
+	}
+}
 
 export const loginUser = createAsyncThunk(
 	'auth/login',
 	async ({ email, password }, { rejectWithValue }) => {
 		try {
 			const userCredential = await signIn(email, password)
+			await syncUserToFirestore(userCredential.user)
 			return userCredential.user
 		} catch (error) {
 			return rejectWithValue(getAuthErrorMessage(error.code))
@@ -24,6 +43,7 @@ export const signupUser = createAsyncThunk(
 	async ({ email, password, displayName }, { rejectWithValue }) => {
 		try {
 			const user = await signUp(email, password, displayName)
+			await syncUserToFirestore(user, displayName)
 			return user
 		} catch (error) {
 			return rejectWithValue(getAuthErrorMessage(error.code))
@@ -36,6 +56,7 @@ export const loginWithGoogle = createAsyncThunk(
 	async (_, { rejectWithValue }) => {
 		try {
 			const userCredential = await signInWithGoogle()
+			await syncUserToFirestore(userCredential.user)
 			return userCredential.user
 		} catch (error) {
 			return rejectWithValue(getAuthErrorMessage(error.code))
@@ -69,7 +90,6 @@ const authSlice = createSlice({
 	},
 	extraReducers: builder => {
 		builder
-			// Login
 			.addCase(loginUser.pending, state => {
 				state.loading = true
 				state.error = null
@@ -82,7 +102,6 @@ const authSlice = createSlice({
 				state.loading = false
 				state.error = action.payload
 			})
-			// Signup
 			.addCase(signupUser.pending, state => {
 				state.loading = true
 				state.error = null
@@ -95,7 +114,6 @@ const authSlice = createSlice({
 				state.loading = false
 				state.error = action.payload
 			})
-			// Google
 			.addCase(loginWithGoogle.pending, state => {
 				state.loading = true
 				state.error = null

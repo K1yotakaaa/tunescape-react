@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import ShareModal from './ShareModal'
 
 export default function PlaylistCard({ playlist }) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const [isShareOpen, setIsShareOpen] = useState(false)
 
   const coverImage = playlist.coverBase64 
     ? `data:image/jpeg;base64,${playlist.coverBase64}`
@@ -22,12 +24,20 @@ export default function PlaylistCard({ playlist }) {
           )}
         </div>
 
-        <div className="playlist-actions">
+        <div className="playlist-actions" style={{ gap: '8px' }}>
           <button 
             className="btn btn-primary" 
             onClick={() => setIsExpanded(!isExpanded)}
           >
             {isExpanded ? 'Hide Player' : 'Play'}
+          </button>
+
+          <button 
+            className="btn btn-ghost" 
+            onClick={() => setIsShareOpen(true)}
+            style={{ border: '1px solid var(--line)', padding: '8px 12px' }}
+          >
+            Share
           </button>
         </div>
       </div>
@@ -44,6 +54,10 @@ export default function PlaylistCard({ playlist }) {
             loading="lazy"
           />
         </div>
+      )}
+
+      {isShareOpen && (
+        <ShareModal playlist={playlist} onClose={() => setIsShareOpen(false)} />
       )}
     </div>
   )

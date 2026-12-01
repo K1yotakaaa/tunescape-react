@@ -1935,3 +1935,104 @@ select.select-sm {
   border: 2px solid var(--ink);
   box-shadow: 3px 3px 0 var(--green);
 }
+
+/* ================= NOTIFICATIONS ================= */
+
+.notif-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notif-bell {
+  background: rgba(243, 239, 228, 0.1);
+  border: 2px solid transparent;
+  color: var(--cream);
+  cursor: pointer;
+  font-size: 18px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.notif-bell:hover {
+  background: rgba(243, 239, 228, 0.2);
+  transform: translateY(-2px);
+}
+
+.notif-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: var(--coral);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+}
+
+.notif-dropdown {
+  position: absolute;
+  bottom: calc(100% + 20px); /* Opens UPWARDS because navbar is at the bottom */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  background: var(--ink);
+  border: 2px solid var(--cream);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 6px 6px 0 var(--green);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notif-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--cream);
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 12px;
+}
+
+.notif-item {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-decoration: none;
+  display: block;
+  transition: background 0.2s;
+  border-left: 3px solid transparent;
+}
+
+.notif-item.read {
+  background: transparent;
+  color: var(--fg-muted);
+}
+
+.notif-item.unread {
+  background: rgba(185, 162, 255, 0.1);
+  color: var(--cream);
+  border-left-color: var(--lilac);
+}
+
+.notif-item.unread:hover {
+  background: rgba(185, 162, 255, 0.2);
+}
+
+.notif-item .notif-meta {
+  font-size: 11px;
+  color: var(--fg-muted);
+  margin-top: 4px;
+}

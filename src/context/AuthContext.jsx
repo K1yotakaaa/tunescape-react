@@ -26,6 +26,8 @@ import {
 import { STORAGE_KEYS, SPOTIFY_INACTIVITY_LIMIT_MS } from '../config'
 import { removeKey } from '../lib/storage'
 import { getAuthErrorMessage } from '../utils/authErrors'
+import { doc, updateDoc } from 'firebase/firestore'
+import { db } from '../lib/firebase'
 
 const AuthContext = createContext(null)
 
@@ -247,6 +249,12 @@ export function AuthProvider({ children }) {
         const previousId = tokensRef.current?.spotifyId ?? null
 
         await claimSpotifyLink(connectingUid, me.id, next, previousId)
+
+        const userRef = doc(db, 'users', connectingUid)
+        await updateDoc(userRef, {
+          photoURL: me.images?.[0]?.url || null,
+          displayName: me.display_name || user.displayName || 'Listener'
+        })
 
         freshRef.current = true
         applyTokens(next)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { NetworkBadge } from './ConnectivityIndicator'
+import NotificationBell from './NotificationBell'
 
 function Svg({ children }) {
   return (
@@ -44,6 +45,7 @@ const NAV = [
   { to: '/tracks', label: 'Top Tracks', icon: '♫' },
   { to: '/favorites', label: 'Favorites', icon: '★' },
   { to: '/builder', label: 'Builder', icon: '🎧' },
+  { to: '/friends', label: 'Friends', icon: '👥' },
   { to: '/report', label: 'Report', icon: '⤓' },
 ]
 
@@ -110,7 +112,11 @@ export default function NavBar() {
           <span className="brand-dot" />
           TUNESCAPE
         </div>
-        <NetworkBadge />
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px', order: 2.5 }}>
+          <NetworkBadge />
+          <NotificationBell />
+        </div>
 
         {user && (
           <NavLink to="/profile" className="sidebar-user" title="Profile">
