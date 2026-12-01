@@ -1,6 +1,78 @@
 # Tunescape
 
-Tunescape is a serverless, frontend-only React Single Page Application (SPA) that acts as an "on-demand Spotify Wrapped." Because the application is fully deployed on Vercel (without a custom backend), it relies on a combination of the Spotify Web API, the ReccoBeats API, and Firebase (Auth & Firestore) to manage data, authentication, and real-time social features.
+**Tunescape** is a serverless, frontend-only React Single Page Application (SPA) that acts as an "on-demand Spotify Wrapped." Because the application is fully deployed on Vercel (without a custom backend), it relies on a combination of the Spotify Web API, the ReccoBeats API, and Firebase (Auth & Firestore) to manage data, authentication, and real-time social features.
+
+---
+
+## Implemented Features
+
+- **Spotify Analytics:** View your Top Tracks across 3 time ranges (4 weeks, 6 months, all-time) with deduplicated data.
+- **Audio DNA (ReccoBeats):** Deep analysis of your music taste (Danceability, Energy, Valence, Acousticness) powered by ReccoBeats.
+- **Playlist Builder:** Create custom Spotify playlists directly from the app. Select tracks, add custom names, descriptions, and upload Base64-encoded cover images.
+- **Friends System:** Generate unique invite links to connect with other users on the platform.
+- **Playlist Sharing:** Share your created playlists with friends directly through the app.
+- **Real-Time Notifications:** A live Firestore listener powers a Notification Bell. The moment a friend shares a playlist, a red badge appears instantly. Notifications auto-expire after 24 hours.
+- **PDF Export:** Generate and download a shareable PDF report of your music statistics.
+- **Read-Only Demo Mode:** A fully functional sandbox mode for reviewers who don't have a Spotify Developer whitelist.
+
+---
+
+## Local Setup Instructions
+
+### Prerequisites
+
+- Node.js (v18 or higher)
+- A Spotify Developer Account
+- A Firebase Project (with Firestore and Authentication enabled)
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/your-username/tunescape-react.git
+cd tunescape-react
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Environment Variables
+
+Create a `.env` file in the root of the project and add the following variables:
+
+```env
+# Spotify API (From your Spotify Developer Dashboard)
+VITE_SPOTIFY_CLIENT_ID=your_spotify_client_id
+VITE_SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/callback
+
+# Firebase Configuration (From your Firebase Console -> Project Settings)
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+```
+
+> **Note:** When deploying to production on Vercel, change `VITE_SPOTIFY_REDIRECT_URI` to your production URL, e.g., `https://your-domain.vercel.app/callback`.
+
+### 4. Spotify Dashboard Configuration
+
+1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
+2. Open your app settings.
+3. Add the following to **Redirect URIs**:
+   - `http://127.0.0.1:5173/callback` (for local development)
+   - `https://your-domain.vercel.app/callback` (for production)
+
+### 5. Run the App
+
+```bash
+npm run dev
+```
+
+The app will be available at `http://127.0.0.1:5173`.
 
 ---
 
@@ -12,13 +84,7 @@ The Spotify API is the core of the application, handling authentication, track m
 
 **Authentication (OAuth 2.0 PKCE):** Since there is no backend to store a client secret, the app uses the Proof Key for Code Exchange (PKCE) flow. Tokens are managed globally via a custom Redux `authSlice` and stored securely in Firestore (per user) to allow silent refreshes without re-login.
 
-**Scopes Requested:**
-
-- `user-top-read`, `user-read-private`, `user-read-email`
-- `playlist-modify-private`, `playlist-modify-public`
-- `ugc-image-upload` (required for custom playlist posters)
-
-**Endpoints Used:**
+**Scopes Requested:** `user-top-read`, `user-read-private`, `user-read-email`, `playlist-modify-private`, `playlist-modify-public`, `ugc-image-upload`.
 
 | Request Type | Endpoint | Description |
 |---|---|---|
@@ -41,10 +107,6 @@ Spotify deprecated the `/audio-features` endpoint for new applications in Novemb
 ### C. Firebase (Backend-as-a-Service)
 
 Since the app is serverless, Firebase handles the database, user profiles, and social interactions.
-
-**Firebase Auth:** Handles email/password and Google OAuth.
-
-**Firestore Collections:**
 
 | Collection | Description |
 |---|---|
