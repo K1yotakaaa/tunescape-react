@@ -4,6 +4,40 @@ import { useReceivedShares } from '../hooks/useReceivedShares'
 import PlaylistCard from '../components/PlaylistCard'
 import { LoadingState } from '../components/States'
 
+function StateSvg({ children }) {
+  return (
+    <svg
+      width="52"
+      height="52"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+const HeadphonesIcon = () => (
+  <StateSvg>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4.5" height="7" rx="1.6" />
+    <rect x="16.5" y="14" width="4.5" height="7" rx="1.6" />
+  </StateSvg>
+)
+
+const InboxIcon = () => (
+  <StateSvg>
+    <path d="M3 13l3-8h12l3 8" />
+    <path d="M3 13v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6" />
+    <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+  </StateSvg>
+)
+
 export default function ProfilePage() {
   const {
     user,
@@ -30,30 +64,13 @@ export default function ProfilePage() {
       </header>
 
       {error && (
-        <div
-          className="auth-error"
-          role="alert"
-          style={{
-            maxWidth: 620,
-            display: 'flex',
-            gap: 12,
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            marginBottom: '20px',
-          }}
-        >
-          <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{error}</span>
+        <div className="auth-error profile-error" role="alert">
+          <span>{error}</span>
           <button
             type="button"
+            className="profile-error-close"
             onClick={clearError}
             aria-label="Dismiss"
-            style={{
-              background: 'none',
-              border: 0,
-              cursor: 'pointer',
-              fontWeight: 800,
-              color: 'inherit',
-            }}
           >
             ✕
           </button>
@@ -61,6 +78,21 @@ export default function ProfilePage() {
       )}
 
       <div className="profile-card">
+        <div className="profile-card-head">
+          <span className="profile-card-brand">
+            <span className="brand-dot" />
+            Tunescape ID
+          </span>
+          <span
+            className={`profile-card-status ${spotifyConnected ? 'is-on' : ''}`}
+          >
+            {tokensLoading
+              ? 'Checking…'
+              : spotifyConnected
+                ? 'Spotify linked'
+                : 'Not linked'}
+          </span>
+        </div>
         <div className="profile-row">
           <span>Email</span>
           <strong>{user?.email || '—'}</strong>
@@ -77,96 +109,116 @@ export default function ProfilePage() {
 
       <div className="profile-actions">
         {tokensLoading ? (
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="profile-spotify-note muted">
             Checking Spotify connection…
           </p>
-        ) : !spotifyConnected ? (
-          <button className="btn btn-spotify" onClick={connectSpotify}>
-            Connect Spotify
-          </button>
-        ) : (
-          <>
-            <p className="muted" style={{ margin: 0 }}>
-              Spotify connected as{' '}
-              <strong>{spotifyUser?.display_name || 'listener'}</strong>. This
-              Spotify account is linked to this Tunescape account only.
-            </p>
-            <button className="btn btn-ghost" onClick={disconnectSpotify}>
+        ) : !spotifyConnected ? null : (
+          <p className="profile-spotify-note muted">
+            Spotify connected as{' '}
+            <strong>{spotifyUser?.display_name || 'listener'}</strong>. This
+            Spotify account is linked to this Tunescape account only.
+          </p>
+        )}
+
+        <div className="profile-buttons">
+          {!tokensLoading && !spotifyConnected && (
+            <button className="btn btn-spotify" onClick={connectSpotify}>
+              Connect Spotify
+            </button>
+          )}
+          {!tokensLoading && spotifyConnected && (
+            <button
+              className="btn btn-ghost btn-disconnect"
+              onClick={disconnectSpotify}
+            >
               Disconnect Spotify
             </button>
-          </>
-        )}
-        <button className="btn btn-ghost" onClick={logout}>
-          Logout
-        </button>
+          )}
+          <button className="btn btn-logout" onClick={logout}>
+            Logout
+          </button>
+        </div>
       </div>
 
-      <div style={{ marginTop: '48px' }}>
+      <div className="profile-section">
         <h2 className="ab-section-title">My Created Playlists</h2>
-        
+
         {playlistsLoading ? (
           <LoadingState label="Loading your playlists…" />
         ) : playlists.length === 0 ? (
           <div className="state state-empty">
-            <div className="state-icon">🎧</div>
+            <div className="state-icon">
+              <HeadphonesIcon />
+            </div>
             <p className="state-label">No playlists created yet.</p>
-            <p className="state-hint">Head over to the Builder to create your first mix!</p>
+            <p className="state-hint">
+              Head over to the Builder to create your first mix!
+            </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: '16px' }}>
-            {playlists.map(playlist => (
+          <div className="profile-grid">
+            {playlists.map((playlist) => (
               <PlaylistCard key={playlist.id} playlist={playlist} />
             ))}
           </div>
         )}
       </div>
 
-      <div style={{ marginTop: '48px' }}>
-        <h2 className="ab-section-title" style={{ color: 'var(--lilac)' }}>Shared With Me</h2>
-        
+      <div className="profile-section profile-section--shared">
+        <h2 className="ab-section-title">Shared With Me</h2>
+
         {sharesLoading ? (
           <LoadingState label="Loading shared playlists…" />
         ) : shares.length === 0 ? (
           <div className="state state-empty">
-            <div className="state-icon">📩</div>
+            <div className="state-icon">
+              <InboxIcon />
+            </div>
             <p className="state-label">Nothing shared yet.</p>
-            <p className="state-hint">When a friend shares a playlist, it will appear here.</p>
+            <p className="state-hint">
+              When a friend shares a playlist, it will appear here.
+            </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: '16px' }}>
-            {shares.map(share => (
-              <div key={share.id} className="playlist-card-container" style={{ borderColor: 'var(--lilac)' }}>
+          <div className="profile-grid">
+            {shares.map((share) => (
+              <div
+                key={share.id}
+                className="playlist-card-container playlist-card--shared"
+              >
                 <div className="playlist-header">
-                  <img 
-                    src={share.playlistCover ? `data:image/jpeg;base64,${share.playlistCover}` : 'https://community.spotify.com/t5/image/serverpage/image-id/25294i2836BD1C1A31BDF2/image-size/original?v=1.0&px=-1'} 
-                    alt={share.playlistName} 
-                    className="playlist-cover" 
+                  <img
+                    src={
+                      share.playlistCover
+                        ? `data:image/jpeg;base64,${share.playlistCover}`
+                        : 'https://community.spotify.com/t5/image/serverpage/image-id/25294i2836BD1C1A31BDF2/image-size/original?v=1.0&px=-1'
+                    }
+                    alt={share.playlistName}
+                    className="playlist-cover"
                   />
                   <div className="playlist-info">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                      <span className="tag" style={{ background: 'var(--lilac)', color: 'var(--ink)', borderColor: 'var(--lilac)' }}>
-                        From {share.senderName}
-                      </span>
+                    <div className="share-tag-row">
+                      <span className="tag">From {share.senderName}</span>
                     </div>
                     <h3 className="playlist-title">{share.playlistName}</h3>
                     <p className="playlist-meta">
-                      {share.trackCount} tracks • {share.createdAt.toLocaleDateString()}
+                      {share.trackCount} tracks •{' '}
+                      {share.createdAt.toLocaleDateString()}
                     </p>
                   </div>
                   <div className="playlist-actions">
-                    <a 
-                      href={share.externalUrl} 
-                      target="_blank" 
-                      rel="noreferrer" 
+                    <a
+                      href={share.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       className="btn btn-primary"
-                      style={{ background: 'var(--lilac)', borderColor: 'var(--lilac)' }}
                     >
                       Open
                     </a>
                   </div>
                 </div>
-                
-                <div className="playlist-embed-wrapper" style={{ marginTop: '12px' }}>
+
+                <div className="playlist-embed-wrapper">
                   <iframe
                     title={`Spotify Player for ${share.playlistName}`}
                     src={share.embedUrl}

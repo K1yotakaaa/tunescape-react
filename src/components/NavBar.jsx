@@ -39,14 +39,54 @@ const AboutIcon = () => (
   </Svg>
 )
 
+const TracksIcon = () => (
+  <Svg>
+    <path d="M9 18V5l12-2v13" />
+    <path d="M9 9l12-2" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </Svg>
+)
+
+const FavoritesIcon = () => (
+  <Svg>
+    <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+  </Svg>
+)
+
+const BuilderIcon = () => (
+  <Svg>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4.5" height="7" rx="1.6" />
+    <rect x="16.5" y="14" width="4.5" height="7" rx="1.6" />
+  </Svg>
+)
+
+const FriendsIcon = () => (
+  <Svg>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+    <circle cx="17.5" cy="9" r="2.5" />
+    <path d="M17 14.4c2.7.2 4.5 2.1 4.5 5.1" />
+  </Svg>
+)
+
+const ReportIcon = () => (
+  <Svg>
+    <path d="M12 3v12" />
+    <path d="M7 10.5l5 5 5-5" />
+    <path d="M4 20h16" />
+  </Svg>
+)
+
 const NAV = [
   { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
   { to: '/about', label: 'About', icon: <AboutIcon /> },
-  { to: '/tracks', label: 'Top Tracks', icon: '♫' },
-  { to: '/favorites', label: 'Favorites', icon: '★' },
-  { to: '/builder', label: 'Builder', icon: '🎧' },
-  { to: '/friends', label: 'Friends', icon: '👥' },
-  { to: '/report', label: 'Report', icon: '⤓' },
+  { to: '/tracks', label: 'Top Tracks', icon: <TracksIcon /> },
+  { to: '/favorites', label: 'Favorites', icon: <FavoritesIcon /> },
+  { to: '/builder', label: 'Builder', icon: <BuilderIcon /> },
+  { to: '/friends', label: 'Friends', icon: <FriendsIcon /> },
+  { to: '/report', label: 'Report', icon: <ReportIcon /> },
 ]
 
 export default function NavBar() {
@@ -112,7 +152,7 @@ export default function NavBar() {
           <span className="brand-dot" />
           TUNESCAPE
         </div>
-        
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px', order: 2.5 }}>
           <NetworkBadge />
           <NotificationBell />
