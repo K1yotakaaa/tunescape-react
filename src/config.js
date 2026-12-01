@@ -9,6 +9,7 @@ export const SCOPES = [
 	'user-read-email',
 	'playlist-modify-private',
 	'playlist-modify-public',
+	'ugc-image-upload',
 ].join(' ')
 
 export const SPOTIFY_AUTH_URL = 'https://accounts.spotify.com/authorize'

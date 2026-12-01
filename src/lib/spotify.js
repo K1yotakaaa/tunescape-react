@@ -134,8 +134,15 @@ export async function fetchMe(token, signal) {
 	return spotifyFetch('/me', token, signal)
 }
 
-export async function createPlaylist(token, userId, name, uris, signal) {
-	const res = await fetch(`${SPOTIFY_API}/users/${userId}/playlists`, {
+export async function createPlaylist(
+	token,
+	userId,
+	name,
+	description,
+	uris,
+	signal,
+) {
+	const res = await fetch(`${SPOTIFY_API}/me/playlists`, {
 		method: 'POST',
 		headers: {
 			Authorization: `Bearer ${token}`,
@@ -143,7 +150,7 @@ export async function createPlaylist(token, userId, name, uris, signal) {
 		},
 		body: JSON.stringify({
 			name,
-			description: 'Created by Tunescape',
+			description: description || 'Created by Tunescape',
 			public: false,
 		}),
 		signal,
@@ -154,7 +161,7 @@ export async function createPlaylist(token, userId, name, uris, signal) {
 	for (let i = 0; i < uris.length; i += 100) {
 		const batch = uris.slice(i, i + 100)
 		const addRes = await fetch(
-			`${SPOTIFY_API}/playlists/${playlist.id}/tracks`,
+			`${SPOTIFY_API}/playlists/${playlist.id}/items`,
 			{
 				method: 'POST',
 				headers: {
@@ -169,4 +176,22 @@ export async function createPlaylist(token, userId, name, uris, signal) {
 	}
 
 	return playlist
+}
+
+export async function uploadPlaylistCover(
+	token,
+	playlistId,
+	base64Image,
+	signal,
+) {
+	const res = await fetch(`${SPOTIFY_API}/playlists/${playlistId}/images`, {
+		method: 'PUT',
+		headers: {
+			Authorization: `Bearer ${token}`,
+			'Content-Type': 'image/jpeg',
+		},
+		body: base64Image,
+		signal,
+	})
+	if (!res.ok) throw new Error(`Upload cover → ${res.status}`)
 }

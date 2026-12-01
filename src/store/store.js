@@ -3,6 +3,7 @@ import tracksReducer from './slices/tracksSlice'
 import favoritesReducer from './slices/favoritesSlice'
 import audioFeaturesReducer from './slices/audioFeaturesSlice'
 import authReducer from './slices/authSlice'
+import playlistReducer from './slices/playlistSlice'
 
 export const store = configureStore({
 	reducer: {
@@ -10,8 +11,9 @@ export const store = configureStore({
 		favorites: favoritesReducer,
 		audioFeatures: audioFeaturesReducer,
 		auth: authReducer,
+		playlist: playlistReducer,
 	},
-	middleware: (getDefaultMiddleware) =>
+	middleware: getDefaultMiddleware =>
 		getDefaultMiddleware({
 			serializableCheck: {
 				ignoredActions: ['auth/setUser'],
